@@ -1,0 +1,27 @@
+schema_version: "1.0"
+
+extension:
+  id: refine
+  name: "Post-Implementation Refinement"
+  version: "1.0.0"
+  description: "Diagnose and plan post-implementation fixes to code and documentation after a feature is built. Planning-only: produces a detailed Modification Plan and waits for user approval; never edits files."
+  category: "process"
+  effect: "read-only"
+  author: "Sebastian Sikora"
+  repository: "https://github.com/hello-sebastian/speckit-refine-extension"
+  license: "MIT"
+
+requires:
+  speckit_version: ">=1.0.0"
+
+provides:
+  commands:
+    - name: speckit.refine.plan
+      file: commands/speckit.refine.plan.md
+      description: "Diagnose a post-implementation discrepancy and produce a Modification Plan for approval (planning-only, never edits files)"
+
+tags:
+  - "refinement"
+  - "post-implementation"
+  - "planning"
+  - "workflow"
