@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.0] - 2026-12-07
+
+### Stage-Specific Reviewer Roles (8 roles + shared principles)
+- Split the 4 dual-purpose reviewer roles (`architect`, `qa`, `ssot`, `unified`) into **8 dedicated stage-specific roles** backed by a single shared rule file (`core/review-principles.md`):
+  - **Plan Review (`STAGE: plan`):** `roles/plan-architect.md`, `roles/plan-qa.md`, `roles/plan-ssot.md`, `roles/plan-unified.md` — focused on root-cause diagnosis, clear Target State, project context, atomic single-purpose tasks (no "task bags"), dependency ordering/phases, testability, and SSOT readiness.
+  - **Code Review (`STAGE: impl`):** `roles/code-architect.md`, `roles/code-qa.md`, `roles/code-ssot.md`, `roles/code-unified.md` — focused on task fidelity (`[T-NNN]`), goal achievement, optimal design/coding patterns, DRY/duplication checks, bug scanning (typos to architecture), optimization, raw test evidence, and zero code-to-spec drift.
+- `plan-unified` and `code-unified` cover all competencies of the corresponding specialist roles in a concise rubric for `quick` and `standard` profiles.
+
+### Plan Architecture: Impact Manifest + Phased Ordered Tasks
+- Updated `templates/refine-plan.md` to 7 sections with strict internal SSOT:
+  - **Section 1:** Scope Check & explicit **User Constraints & Exclusions** (preserving custom comments from `$ARGUMENTS`).
+  - **Section 2:** Diagnosis, **Target State**, Context and Research.
+  - **Sections 3–6:** Concise Impact Manifests (`Code`, `Test`, `SpecKit SSOT`, `User Documentation`) without duplicate checkboxes.
+  - **Section 7:** **Ordered Execution Tasks** (`tasks.md` style) grouped into Phases with checkpoints, unique `[T-NNN]` IDs, optional `[P]` parallel markers, and `[CODE]`/`[TEST]`/`[SPEC]`/`[DOC]` category tags.
+- Enhanced `scripts/workspace.py verify-checked` to detect duplicate `[T-NNN]` task IDs, report phase counts, and reject empty checklists.
+
 ## [0.2.0] - 2026-12-07
 
 ### Changed

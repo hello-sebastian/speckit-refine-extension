@@ -11,36 +11,68 @@ approved_by: null
 
 # Refinement Plan: {{SLUG}}
 
-## 1. Scope Check
+## 1. Scope Check & User Constraints
 
 - **Decision:** `IN_SCOPE`
 - **Target Feature:** `{{FEATURE_DIR}}`
 - **Rationale:** <!-- Explain why this change is a leaf-level post-implementation refinement and does not alter core modules, domain logic, backward compatibility, or data contracts. -->
+- **User Constraints & Exclusions:** <!-- List explicit custom instructions/exclusions from $ARGUMENTS (e.g., "Do not change button color"), or write `None`. -->
 
-## 2. Diagnosis, Context and Research
+## 2. Diagnosis, Target State, Context and Research
 
-- **Root Cause:** <!-- Exact cause of the issue or discrepancy. -->
+- **Root Cause:** <!-- Exact cause of the issue or discrepancy verified against the codebase. -->
+- **Target State:** <!-- Clear, unambiguous, testable description of the desired behavior after refinement. -->
 - **Affected Touch-Points:** <!-- Exact files, components, functions, and documentation sections. -->
-- **Repository Patterns & Conventions:** <!-- Local patterns, helpers, styling rules, and test conventions observed in the codebase. -->
+- **Repository Patterns & Conventions:** <!-- Local patterns, helpers, styling rules, and test conventions to reuse. -->
 
-## 3. Code Modification Plan
+## 3. Code Impact Manifest
 
-- [ ] **[CODE-1]** `path/to/file` — <!-- Exact structural and behavioral change. -->
+<!-- Concise summary of source files touched and WHY (no checkboxes here — execution tracking lives solely in Section 7). -->
+- `path/to/file` — <!-- Brief impact summary -->
 
-## 4. Test Modification Plan
+## 4. Test Impact Manifest
 
-- [ ] **[TEST-1]** `path/to/test_file` — <!-- Update existing test or add new test case covering the refinement and edge cases. -->
-- [ ] **[TEST-2]** Run test suite (`<exact test command>`) and record raw verification output in the Execution Log.
+<!-- Concise summary of test files touched and the exact runnable test command (no checkboxes here). -->
+- `path/to/test_file` — <!-- Existing tests updated / new edge-case tests added -->
+- **Test Command:** `<exact runnable test command>`
 
-## 5. SpecKit Documentation Update Plan (SSOT)
+## 5. SpecKit SSOT Impact Manifest
 
-- [ ] **[SPEC-1]** `{{FEATURE_DIR}}/spec.md` (`<Section Name>`) — <!-- Present-tense update describing intended behavior as if present from the start. No changelog/patch notes. -->
-- [ ] **[SPEC-2]** `{{FEATURE_DIR}}/plan.md` (`<Section Name>`) — <!-- Present-tense update if component details changed, or mark `- [-] **[SPEC-2]** SKIPPED: <reason>` if unaffected. -->
-- [ ] **[SPEC-3]** `{{FEATURE_DIR}}/tasks.md` (`<Section Name>`) — <!-- Add and check off refinement task entry in present tense. -->
+<!-- Concise summary of present-tense SSOT updates (no changelog/patch notes, no checkboxes here). -->
+- `{{FEATURE_DIR}}/spec.md` (`<Section Name>`) — <!-- Present-tense update or `Unaffected: <reason>` -->
+- `{{FEATURE_DIR}}/plan.md` (`<Section Name>`) — <!-- Present-tense update or `Unaffected: <reason>` -->
+- `{{FEATURE_DIR}}/tasks.md` (`<Section Name>`) — <!-- Refinement task entry in present tense -->
 
-## 6. User Documentation Update Plan
+## 6. User Documentation Impact Manifest
 
-- [ ] **[DOC-1]** `README.md` / `docs/...` — <!-- Update user-facing documentation, or mark `- [-] **[DOC-1]** SKIPPED: <reason>` if no user-facing docs are affected. -->
+<!-- Concise summary of user-facing docs impacted (no checkboxes here). -->
+- `README.md` / `docs/...` — <!-- Update summary or `Unaffected: <reason>` -->
+
+## 7. Ordered Execution Tasks
+
+<!-- Single Source of Truth for execution order and checkboxes.
+     Rules:
+     - One atomic, single-purpose goal per task (no "task bags").
+     - Group into Phases (### Phase N: ...) with checkpoints when dependency order spans multiple steps.
+     - Use [P] only for tasks that can safely execute in parallel within the same phase.
+     - Category tags: [CODE], [TEST], [SPEC], [DOC].
+     - Skip unaffected items with: `- [-] **[T-NNN]** [TAG] SKIPPED: <reason>`. -->
+
+### Phase 1: Code Implementation *(Checkpoint: code builds/lints cleanly and meets Target State)*
+
+- [ ] **[T-001]** `[CODE]` `path/to/file` — <!-- Atomic single-purpose change + concrete acceptance criterion. -->
+
+### Phase 2: Tests & Verification *(Checkpoint: exact test command passes cleanly)*
+
+- [ ] **[T-002]** `[TEST]` `path/to/test_file` — <!-- Add/update focused test cases covering Target State and edge cases. -->
+- [ ] **[T-003]** `[TEST]` Run `<exact runnable test command>` and record raw output in `## Execution Log`.
+
+### Phase 3: SSOT & Documentation Synchronization *(Checkpoint: zero code-to-spec drift, no patch notes)*
+
+- [ ] **[T-004]** `[SPEC]` `{{FEATURE_DIR}}/spec.md` (`<Section Name>`) — <!-- Present-tense update reflecting Target State. -->
+- [ ] **[T-005]** `[SPEC]` `{{FEATURE_DIR}}/plan.md` (`<Section Name>`) — <!-- Present-tense update, or mark `- [-] **[T-005]** [SPEC] SKIPPED: <reason>`. -->
+- [ ] **[T-006]** `[SPEC]` `{{FEATURE_DIR}}/tasks.md` (`<Section Name>`) — <!-- Record and check off refinement task in present tense. -->
+- [ ] **[T-007]** `[DOC]` `README.md` / `docs/...` — <!-- Update user docs, or mark `- [-] **[T-007]** [DOC] SKIPPED: <reason>`. -->
 
 ## Execution Log
 

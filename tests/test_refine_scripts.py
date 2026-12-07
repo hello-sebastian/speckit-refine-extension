@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""End-to-end unit tests for speckit.refine deterministic scripts (stdlib only)."""
+"""End-to-end unit tests for speckit.refine v0.3.0 deterministic scripts and structure (stdlib only)."""
 
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -35,6 +36,78 @@ def run_script(script: Path, *args: str, cwd: Path | None = None) -> tuple[int, 
             f"returncode={proc.returncode}\nstdout={proc.stdout}\nstderr={proc.stderr}"
         ) from exc
     return proc.returncode, payload
+
+
+class TestExtensionIntegrity(unittest.TestCase):
+    def test_stage_specific_roles_and_core_files_exist(self) -> None:
+        expected_files = [
+            "extension.yml",
+            "README.md",
+            "CHANGELOG.md",
+            "core/engine.md",
+            "core/review-contract.md",
+            "core/review-principles.md",
+            "roles/plan-architect.md",
+            "roles/plan-qa.md",
+            "roles/plan-ssot.md",
+            "roles/plan-unified.md",
+            "roles/code-architect.md",
+            "roles/code-qa.md",
+            "roles/code-ssot.md",
+            "roles/code-unified.md",
+            "templates/refine-plan.md",
+            "templates/refine.yml.example",
+        ]
+        for rel in expected_files:
+            self.assertTrue((EXT_ROOT / rel).is_file(), f"Missing expected extension file: {rel}")
+
+        # Ensure legacy dual-purpose role files were cleanly replaced
+        for legacy in [
+            "roles/reviewer-architect.md",
+            "roles/reviewer-qa.md",
+            "roles/reviewer-ssot.md",
+            "roles/reviewer-unified.md",
+        ]:
+            self.assertFalse((EXT_ROOT / legacy).exists(), f"Legacy role file should be removed: {legacy}")
+
+    def test_engine_role_references_match_files(self) -> None:
+        engine_text = (EXT_ROOT / "core" / "engine.md").read_text(encoding="utf-8")
+        referenced = sorted(set(re.findall(r"roles/[a-z0-9-]+\.md", engine_text)))
+        self.assertEqual(
+            referenced,
+            [
+                "roles/code-architect.md",
+                "roles/code-qa.md",
+                "roles/code-ssot.md",
+                "roles/code-unified.md",
+                "roles/plan-architect.md",
+                "roles/plan-qa.md",
+                "roles/plan-ssot.md",
+                "roles/plan-unified.md",
+            ],
+        )
+        for rel in referenced:
+            self.assertTrue((EXT_ROOT / rel).is_file())
+
+    def test_plan_template_has_impact_manifest_and_phased_tasks(self) -> None:
+        tpl = PLAN_TEMPLATE.read_text(encoding="utf-8")
+        for heading in [
+            "## 1. Scope Check & User Constraints",
+            "## 2. Diagnosis, Target State, Context and Research",
+            "## 3. Code Impact Manifest",
+            "## 4. Test Impact Manifest",
+            "## 5. SpecKit SSOT Impact Manifest",
+            "## 6. User Documentation Impact Manifest",
+            "## 7. Ordered Execution Tasks",
+            "### Phase 1:",
+            "### Phase 2:",
+            "### Phase 3:",
+        ]:
+            self.assertIn(heading, tpl)
+
+        # Verify no checkboxes appear before Section 7 (internal SSOT rule)
+        before_sec7 = tpl.split("## 7. Ordered Execution Tasks", 1)[0]
+        self.assertIsNone(re.search(r"^-\s*\[[ xX-]\]", before_sec7, flags=re.M))
 
 
 class TestResolveConfig(unittest.TestCase):
@@ -73,6 +146,26 @@ class TestResolveConfig(unittest.TestCase):
                 self.assertEqual(cfg["effective_max_plan_review"], exp_plan)
                 self.assertEqual(cfg["effective_max_implementation_review"], exp_impl)
                 self.assertEqual(out["task_description"], "Fix empty state message")
+
+    def test_preserves_custom_user_constraints_with_flags(self) -> None:
+        code, out = run_script(
+            RESOLVE_SCRIPT,
+            "--default-profile",
+            "standard",
+            "--user-config",
+            str(self.user_cfg),
+            "--project-config",
+            str(self.project_cfg),
+            "--args=--careful --only-plan Adjust submit button padding, do not change button color",
+        )
+        self.assertEqual(code, 0)
+        self.assertTrue(out["ok"])
+        self.assertEqual(out["config"]["profile"], "careful")
+        self.assertTrue(out["config"]["only_plan"])
+        self.assertEqual(
+            out["task_description"],
+            "Adjust submit button padding, do not change button color",
+        )
 
     def test_four_layer_precedence(self) -> None:
         self.user_cfg.write_text(
@@ -230,44 +323,71 @@ class TestWorkspaceAndGuardrails(unittest.TestCase):
         self.assertIn("approved_by: user", updated)
         self.assertIn("plan_review_iter: 1", updated)
 
-    def test_verify_checked_validation(self) -> None:
+    def test_verify_checked_phased_tasks_and_duplicates(self) -> None:
         plan_path = self.repo / "plan.md"
+
+        # Empty plan should fail
+        plan_path.write_text("# Empty plan\n\nNo tasks here.\n", encoding="utf-8")
+        code, out = run_script(WORKSPACE_SCRIPT, "verify-checked", "--plan", str(plan_path))
+        self.assertEqual(code, 1)
+        self.assertFalse(out["ok"])
+        self.assertEqual(len(out["structural_errors"]), 1)
+
+        # Unchecked + missing SKIPPED reason + duplicate ID should all be caught
         plan_path.write_text(
-            "- [x] **[CODE-1]** Done\n"
-            "- [ ] **[TEST-1]** Missing test\n"
-            "- [-] **[DOC-1]** Missing skip reason\n",
+            "### Phase 1: Code\n"
+            "- [x] **[T-001]** `[CODE]` Done\n"
+            "- [ ] **[T-002]** `[TEST]` Missing test\n"
+            "### Phase 2: Docs\n"
+            "- [x] **[T-001]** `[SPEC]` Duplicate task ID\n"
+            "- [-] **[T-003]** `[DOC]` Missing skip reason\n",
             encoding="utf-8",
         )
         code, out = run_script(WORKSPACE_SCRIPT, "verify-checked", "--plan", str(plan_path))
         self.assertEqual(code, 1)
         self.assertFalse(out["ok"])
         self.assertEqual(out["unchecked_count"], 2)
+        self.assertEqual(len(out["structural_errors"]), 1)
+        self.assertEqual(out["structural_errors"][0]["task_id"], "T-001")
 
+        # Clean phased plan passes
         plan_path.write_text(
-            "- [x] **[CODE-1]** Done\n"
-            "- [X] **[TEST-1]** Executed\n"
-            "- [-] **[DOC-1]** SKIPPED: Internal validation only\n",
+            "### Phase 1: Code\n"
+            "- [x] **[T-001]** `[CODE]` Done\n"
+            "### Phase 2: Verification\n"
+            "- [X] **[T-002]** `[TEST]` Executed\n"
+            "### Phase 3: SSOT & Docs\n"
+            "- [x] **[T-003]** `[SPEC]` Updated spec.md\n"
+            "- [-] **[T-004]** `[DOC]` SKIPPED: Internal validation only\n",
             encoding="utf-8",
         )
         code, out = run_script(WORKSPACE_SCRIPT, "verify-checked", "--plan", str(plan_path))
         self.assertEqual(code, 0)
         self.assertTrue(out["ok"])
-        self.assertEqual(out["checked"], 2)
+        self.assertEqual(out["checked"], 3)
         self.assertEqual(out["skipped"], 1)
+        self.assertEqual(out["phases"], 3)
+        self.assertEqual(out["task_ids_count"], 4)
 
-    def test_stagnation_detection(self) -> None:
+    def test_stagnation_detection_with_stage_specific_roles(self) -> None:
         reviews = self.repo / "reviews"
         reviews.mkdir()
-        (reviews / "plan-iter-1-unified.md").write_text(
+        (reviews / "plan-iter-1-plan-architect.md").write_text(
             "VERDICT: CHANGES_REQUESTED\n"
+            "ROLE: plan-architect\n"
+            "STAGE: plan\n"
+            "ITERATION: 1\n"
             "### Blockers\n"
-            "- [BLOCKER] [ID: missing-test] `plan.md` — Specify exact test command.\n",
+            "- [BLOCKER] [ID: task-bag] `[T-001]` — Split combined code and test changes into atomic tasks.\n",
             encoding="utf-8",
         )
-        (reviews / "plan-iter-2-unified.md").write_text(
+        (reviews / "plan-iter-2-plan-architect.md").write_text(
             "VERDICT: CHANGES_REQUESTED\n"
+            "ROLE: plan-architect\n"
+            "STAGE: plan\n"
+            "ITERATION: 2\n"
             "### Blockers\n"
-            "- [BLOCKER] [ID: test-cmd-2] `plan.md` — Specify exact test command.\n",
+            "- [BLOCKER] [ID: task-bag-2] `[T-001]` — Split combined code and test changes into atomic tasks.\n",
             encoding="utf-8",
         )
         code, out = run_script(
@@ -283,10 +403,16 @@ class TestWorkspaceAndGuardrails(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertTrue(out["stagnated"])
 
-        (reviews / "plan-iter-2-unified.md").write_text(
+        (reviews / "impl-iter-1-code-qa.md").write_text(
             "VERDICT: CHANGES_REQUESTED\n"
             "### Blockers\n"
-            "- [BLOCKER] [ID: ssot-tense] `spec.md` — Use present tense.\n",
+            "- [BLOCKER] [ID: missing-log] `Execution Log` — Paste raw test output.\n",
+            encoding="utf-8",
+        )
+        (reviews / "impl-iter-2-code-qa.md").write_text(
+            "VERDICT: CHANGES_REQUESTED\n"
+            "### Blockers\n"
+            "- [BLOCKER] [ID: edge-case] `src/app.py` — Handle None input.\n",
             encoding="utf-8",
         )
         code, out = run_script(
@@ -295,7 +421,7 @@ class TestWorkspaceAndGuardrails(unittest.TestCase):
             "--reviews-dir",
             str(reviews),
             "--stage",
-            "plan",
+            "impl",
             "--current-iter",
             "2",
         )

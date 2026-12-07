@@ -13,6 +13,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+TASK_ID_RE = re.compile(r"\*\*\[(T-\d+)\]\*\*|\[(T-\d+)\]")
+
 
 def slugify(text: str) -> str:
     cleaned = re.sub(r"[^a-zA-Z0-9]+", "-", text.strip().lower()).strip("-")
@@ -158,16 +160,26 @@ def cmd_verify_checked(args: argparse.Namespace) -> int:
     lines = plan_path.read_text(encoding="utf-8").splitlines()
 
     unchecked: list[dict[str, Any]] = []
+    structural_errors: list[dict[str, Any]] = []
     checked_count = 0
     skipped_count = 0
+    seen_task_ids: dict[str, int] = {}
+    phase_count = 0
 
     for idx, line in enumerate(lines, start=1):
         stripped = line.strip()
+        if re.match(r"^###\s+Phase\s+\d+", stripped, re.I):
+            phase_count += 1
+
+        is_checkbox = False
         if re.match(r"^-\s*\[\s\]\s+", stripped):
+            is_checkbox = True
             unchecked.append({"line": idx, "item": stripped})
         elif re.match(r"^-\s*\[[xX]\]\s+", stripped):
+            is_checkbox = True
             checked_count += 1
         elif re.match(r"^-\s*\[-\]\s+", stripped):
+            is_checkbox = True
             if "SKIPPED:" not in stripped:
                 unchecked.append(
                     {"line": idx, "item": stripped, "reason": "Skipped item must include 'SKIPPED: <reason>'"}
@@ -175,15 +187,37 @@ def cmd_verify_checked(args: argparse.Namespace) -> int:
             else:
                 skipped_count += 1
 
-    ok = len(unchecked) == 0
+        if is_checkbox:
+            tm = TASK_ID_RE.search(stripped)
+            if tm:
+                tid = tm.group(1) or tm.group(2)
+                if tid in seen_task_ids:
+                    structural_errors.append(
+                        {
+                            "line": idx,
+                            "task_id": tid,
+                            "reason": f"Duplicate task ID '{tid}' (first seen on line {seen_task_ids[tid]})",
+                        }
+                    )
+                else:
+                    seen_task_ids[tid] = idx
+
+    total_tasks = checked_count + skipped_count + len(unchecked)
+    if total_tasks == 0:
+        structural_errors.append({"line": 0, "reason": "No executable checklist tasks found in plan."})
+
+    ok = len(unchecked) == 0 and len(structural_errors) == 0
     print(
         json.dumps(
             {
                 "ok": ok,
                 "checked": checked_count,
                 "skipped": skipped_count,
+                "phases": phase_count,
+                "task_ids_count": len(seen_task_ids),
                 "unchecked_count": len(unchecked),
                 "unchecked": unchecked,
+                "structural_errors": structural_errors,
             },
             indent=2,
         )

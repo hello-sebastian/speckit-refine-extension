@@ -3,11 +3,11 @@ schema_version: "1.0"
 extension:
   id: "refine"
   name: "SpecKit Refine"
-  version: "0.2.0"
+  version: "0.3.0"
   description: >
     Disciplined post-implementation workflow for leaf-level refinements with
-    scope guardrails, isolated plan artifacts, configurable multi-stage reviews,
-    and present-tense SSOT documentation synchronization.
+    scope guardrails, isolated plan artifacts (impact manifest + phased ordered tasks),
+    stage-specific plan and code reviewers, and present-tense SSOT documentation synchronization.
   author: "Sebastian Sikora"
   repository: "https://github.com/hello-sebastian/speckit-refine-extension"
   category: "process"
@@ -24,13 +24,13 @@ provides:
       description: "Default refinement workflow (alias for standard profile)."
     - name: "speckit.refine.quick"
       file: "commands/speckit.refine.quick.md"
-      description: "Fast refinement workflow (skips plan review, 1 implementation review)."
+      description: "Fast refinement workflow (skips plan review, 1 unified code review)."
     - name: "speckit.refine.standard"
       file: "commands/speckit.refine.standard.md"
-      description: "Balanced refinement workflow (plan review + implementation review)."
+      description: "Balanced refinement workflow (stage-specific unified plan & code reviews)."
     - name: "speckit.refine.careful"
       file: "commands/speckit.refine.careful.md"
-      description: "High-rigor refinement workflow with specialist Architect, QA, and SSOT reviewers."
+      description: "High-rigor refinement workflow with stage-specific Architect, QA, and SSOT reviewers."
 
   config:
     - template: "templates/refine.yml.example"
