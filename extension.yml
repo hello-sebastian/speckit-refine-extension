@@ -3,7 +3,7 @@ schema_version: "1.0"
 extension:
   id: "refine"
   name: "SpecKit Refine"
-  version: "0.3.0"
+  version: "0.3.0-beta"
   description: >
     Disciplined post-implementation workflow for leaf-level refinements with
     scope guardrails, isolated plan artifacts (impact manifest + phased ordered tasks),
@@ -19,9 +19,6 @@ requires:
 
 provides:
   commands:
-    - name: "speckit.refine"
-      file: "commands/speckit.refine.md"
-      description: "Default refinement workflow (alias for standard profile)."
     - name: "speckit.refine.quick"
       file: "commands/speckit.refine.quick.md"
       description: "Fast refinement workflow (skips plan review, 1 unified code review)."
@@ -32,24 +29,14 @@ provides:
       file: "commands/speckit.refine.careful.md"
       description: "High-rigor refinement workflow with stage-specific Architect, QA, and SSOT reviewers."
 
-  config:
-    - template: "templates/refine.yml.example"
-      target: ".specify/refine.yml"
-      description: "Project-level defaults and profile overrides for speckit.refine."
+  # No provides.config on purpose: the CLI deploys those to
+  # .specify/extensions/refine/<name>-config.yml, but resolve_config.py reads
+  # .specify/refine.yml. Users copy the bundled templates/refine.yml.example
+  # themselves (documented in README → Configuration).
 
-hooks:
-  before_refine_plan:
-    description: "Runs after Scope Gate passes and before drafting the refinement plan."
-    optional: true
-  after_refine_plan:
-    description: "Runs after the refinement plan is drafted and reviewed, before approval gate."
-    optional: true
-  before_refine_implement:
-    description: "Runs after plan approval and immediately before code edits begin."
-    optional: true
-  after_refine_implement:
-    description: "Runs after implementation, tests, SSOT checks, and implementation review complete."
-    optional: true
+# No hooks section either: Refine's lifecycle hooks are wired per project in
+# .specify/extensions.yml (see core/engine.md), and the CLI requires every
+# manifest hook entry to carry a `command` string.
 
 tags:
   - "refinement"

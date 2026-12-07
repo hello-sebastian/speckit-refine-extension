@@ -1,0 +1,5 @@
+# Development-only files — not needed at runtime
+tests/
+spec/
+.git/
+.DS_Store

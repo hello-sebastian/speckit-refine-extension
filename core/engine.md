@@ -1,4 +1,4 @@
-# SpecKit Refine — Orchestration Engine (v0.3.0)
+# SpecKit Refine — Orchestration Engine (v0.3.0-beta)
 
 You are executing the **SpecKit Refine** workflow for post-implementation, leaf-level refinements.
 Follow every state transition strictly and in order. Never skip deterministic script checks.

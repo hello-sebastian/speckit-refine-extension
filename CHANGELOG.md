@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.3.0] - 2026-12-07
+## [0.3.0-beta] - 2026-12-07
 
 ### Stage-Specific Reviewer Roles (8 roles + shared principles)
 - Split the 4 dual-purpose reviewer roles (`architect`, `qa`, `ssot`, `unified`) into **8 dedicated stage-specific roles** backed by a single shared rule file (`core/review-principles.md`):
@@ -22,8 +22,8 @@
 
 - **Breaking:** Replaced the planning-only `speckit.refine.plan` command with
   profile-based commands sharing one orchestration engine:
-  `speckit.refine` (alias for standard), `speckit.refine.quick`,
-  `speckit.refine.standard`, and `speckit.refine.careful`.
+  `speckit.refine.quick`, `speckit.refine.standard`, and
+  `speckit.refine.careful`.
 - **Breaking:** Lifecycle hooks renamed from `hooks.before_refine` /
   `hooks.after_refine` to `before_refine_plan`, `after_refine_plan`,
   `before_refine_implement`, and `after_refine_implement`.

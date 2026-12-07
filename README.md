@@ -1,6 +1,6 @@
 # SpecKit Refine
 
-[![GitHub](https://img.shields.io/badge/GitHub-Speckit-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/hello-sebastian/speckit-refine-extension)&ensp;![Community extension](https://img.shields.io/badge/Community%20extension-Custom-orange?style=for-the-badge)&ensp;![Version](https://img.shields.io/badge/Version-0.3.0-informational?style=for-the-badge)&ensp;[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)&ensp;[![Star this Extension](https://img.shields.io/github/stars/hello-sebastian/speckit-refine-extension?style=for-the-badge&label=%E2%98%85%20Star%20this%20Extension&color=gold)](https://github.com/hello-sebastian/speckit-refine-extension)
+[![GitHub](https://img.shields.io/badge/GitHub-Speckit-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/hello-sebastian/speckit-refine-extension)&ensp;![Community extension](https://img.shields.io/badge/Community%20extension-Custom-orange?style=for-the-badge)&ensp;![Version](https://img.shields.io/badge/Version-0.3.0--beta-informational?style=for-the-badge)&ensp;[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)&ensp;[![Star this Extension](https://img.shields.io/github/stars/hello-sebastian/speckit-refine-extension?style=for-the-badge&label=%E2%98%85%20Star%20this%20Extension&color=gold)](https://github.com/hello-sebastian/speckit-refine-extension)
 
 **The fast lane for small changes in Spec Kit — ship the fix, keep `spec.md` true.**
 
@@ -24,7 +24,7 @@ You need a small fix. The full Spec Kit pipeline (`/speckit-specify → /speckit
 ## See it in 10 seconds
 
 ```text
-/speckit-refine Bump the API client default timeout from 5s to 15s and retry once on 503
+/speckit-refine-standard Bump the API client default timeout from 5s to 15s and retry once on 503
 ```
 
 In one run, you get two diffs — code and spec, in sync:
@@ -67,7 +67,14 @@ Same request — *"add 429 retry handling to the payments client"* — three way
 
 ### Option A — Terminal
 
-Clone outside your project directory so you don't create a nested Git repo, then register the extension:
+**Install the latest release** (one command, no clone):
+
+```bash
+specify extension add --from https://github.com/hello-sebastian/speckit-refine-extension/releases/download/v0.3.0-beta/refine-v0.3.0-beta.zip
+specify extension list   # verify: refine (v0.3.0-beta)
+```
+
+**Or install from source** — clone outside your project directory so you don't create a nested Git repo, then register the extension:
 
 ```bash
 # 1. Clone outside your project
@@ -75,13 +82,13 @@ git clone https://github.com/hello-sebastian/speckit-refine-extension.git ~/spec
 
 # 2. Inside your Spec Kit project, register the extension
 specify extension add --dev ~/speckit-refine-extension
-specify extension list   # verify: refine (v0.3.0)
+specify extension list   # verify: refine (v0.3.0-beta)
 ```
 
 Then open your agent and run your first refinement:
 
 ```text
-/speckit-refine Trim leading and trailing whitespace in the login email input, do not change button color
+/speckit-refine-standard Trim leading and trailing whitespace in the login email input, do not change button color
 ```
 
 ### Option B — Paste it to your agent
@@ -90,7 +97,7 @@ Then open your agent and run your first refinement:
 Install the SpecKit Refine extension for this repo: clone
 https://github.com/hello-sebastian/speckit-refine-extension into ~/speckit-refine-extension
 (outside this project directory) and run `specify extension add --dev ~/speckit-refine-extension`.
-Then run `/speckit-refine` for this task: [describe your small fix].
+Then run `/speckit-refine-standard` for this task: [describe your small fix].
 This is a leaf-level refinement of an already-implemented feature — do not run `/speckit-specify`.
 ```
 
@@ -107,7 +114,7 @@ git clone https://github.com/hello-sebastian/speckit-refine-extension.git .speci
 
 ### The whole loop, 3 steps
 
-1. **Describe the fix** — `/speckit-refine <what + any constraints>`
+1. **Describe the fix** — `/speckit-refine-standard <what + any constraints>`
 2. **Approve the plan** — the agent drafts an impact manifest + ordered tasks and waits for your go-ahead (or skip the gate with `--auto-approve`)
 3. **Watch it land** — code → tests → surgical `spec.md` patch → reviewer verdicts → final report
 
@@ -117,7 +124,7 @@ git clone https://github.com/hello-sebastian/speckit-refine-extension.git .speci
 
 ```text
 .specify/
-├── refine.yml                          # optional project defaults
+├── refine.yml                          # optional defaults — copy from the bundled example
 └── refines/                            # auto-gitignored temp workspaces
     └── 20261207-api-timeout/
         ├── baseline.json               # pre-edit git dirty snapshot
@@ -135,35 +142,34 @@ git clone https://github.com/hello-sebastian/speckit-refine-extension.git .speci
 
 | Your change | Reach for |
 | --- | --- |
-| Bugfix, validation tweak, copy/UI polish, edge case, small local refactor of an implemented feature | `/speckit-refine` |
+| Bugfix, validation tweak, copy/UI polish, edge case, small local refactor of an implemented feature | `/speckit-refine-standard` |
 | New feature or module, public API / DB schema change, anything touching backward compatibility or security boundaries | Full Spec Kit (`/speckit-specify → /speckit-plan → /speckit-tasks → /speckit-implement`) |
 | Throwaway script, prototype you'll delete | Neither — just prompt |
 
 **Rule of thumb:** if you can describe the fix in one sentence about existing behavior, it's a refinement. If it deserves its own spec directory, it's a feature. And if you're hacking a 50-line script you'll never ship — just prompt, no tool needed.
 
-**Not sure? Run `/speckit-refine` anyway.** Discovery is strictly read-only; if the change is too big, the scope gate stops everything and hands you back to `/speckit-specify` before a single file is edited.
+**Not sure? Run `/speckit-refine-standard` anyway.** Discovery is strictly read-only; if the change is too big, the scope gate stops everything and hands you back to `/speckit-specify` before a single file is edited.
 
 ## Cheat sheet
 
 ### Commands
 
-All four share one orchestration engine (`core/engine.md`) and stage-specific reviewers (`plan-*` before coding, `code-*` after).
+All three share one orchestration engine (`core/engine.md`) and stage-specific reviewers (`plan-*` before coding, `code-*` after).
 
 | Command | Plan review | Code review | Best for |
 | --- | --- | --- | --- |
-| `/speckit-refine` | 1 × `plan-unified` (≤ 2 iters) | 1 × `code-unified` (≤ 2 iters) | Everyday fixes — the default |
+| `/speckit-refine-standard` | 1 × `plan-unified` (≤ 2 iters) | 1 × `code-unified` (≤ 2 iters) | Everyday fixes — the default |
 | `/speckit-refine-quick` | skipped | 1 × `code-unified` (≤ 1 iter) | Copy tweaks, styling, trivial edge cases |
-| `/speckit-refine-standard` | same as `/speckit-refine` | same | Explicit alias, handy for scripts |
 | `/speckit-refine-careful` | `plan-architect` + `plan-qa` + `plan-ssot` (≤ 4 iters) | `code-architect` + `code-qa` + `code-ssot` (≤ 4 iters) | Sensitive flows, complex validation, high-assurance polish |
 
 ### Examples
 
 ```text
 # Everyday refinement with an explicit user constraint
-/speckit-refine Adjust submit button padding to 12px, do not change button color
+/speckit-refine-standard Adjust submit button padding to 12px, do not change button color
 
 # Plan only — inspect the impact before any code is touched
-/speckit-refine --only-plan Align empty-state padding on the billing table
+/speckit-refine-standard --only-plan Align empty-state padding on the billing table
 
 # Careful profile with parallel stage-specific specialists (plan-* then code-*)
 /speckit-refine-careful --subagents-parallel Fix race condition in search input debounce
@@ -200,6 +206,12 @@ Settings resolve deterministically (`scripts/resolve_config.py`), lowest to high
 2. User global config — `~/.specify/refine.yml`
 3. Project config — `.specify/refine.yml`
 4. Inline flags in the command arguments
+
+Create the project config by copying the bundled example:
+
+```bash
+cp .specify/extensions/refine/templates/refine.yml.example .specify/refine.yml
+```
 
 ```yaml
 defaults:
@@ -311,4 +323,4 @@ If Refine ever saves you from a spec-drift firefight, star the repo ⭐.
 
 ## License
 
-MIT © Sebastian Sikora. Built for [Spec Kit](https://github.com/github/spec-kit) — current release: [v0.3.0](CHANGELOG.md).
+MIT © Sebastian Sikora. Built for [Spec Kit](https://github.com/github/spec-kit) — current release: [v0.3.0-beta](CHANGELOG.md).
